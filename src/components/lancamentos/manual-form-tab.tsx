@@ -80,6 +80,11 @@ export function ManualFormTab({ categorias, contas, onSuccess }: ManualFormTabPr
           <Input name="descricao" placeholder="Ex: Conta de Luz" required />
         </div>
 
+        <div className="space-y-1">
+          <Label>Nota (opcional)</Label>
+          <Input name="nota" maxLength={280} placeholder="Ex: Mercado do mês" />
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label>Valor (R$)</Label>

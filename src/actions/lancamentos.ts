@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { computeFingerprint } from "@/lib/fingerprint"
 import { findPossibleDuplicates, type DuplicateMatch } from "@/lib/dedup"
+import { edicaoMassaSchema, montarUpdateMassa, notaSchema, type EdicaoMassaInput } from "@/lib/edicao-massa"
 
 async function getUserId() {
   const session = await auth()
@@ -43,6 +44,7 @@ const lancamentoSchema = z.object({
   contaId:      z.string().optional(),
   pdfUrl:       z.string().optional(),
   forcar:       z.string().optional(),
+  nota:         notaSchema.optional(),
 })
 
 export async function criarLancamento(formData: FormData) {
@@ -59,6 +61,7 @@ export async function criarLancamento(formData: FormData) {
     contaId:      formData.get("contaId") || undefined,
     pdfUrl:       formData.get("pdfUrl") || undefined,
     forcar:       formData.get("forcar") || undefined,
+    nota:         formData.get("nota") || undefined,
   })
   if (!parsed.success) return { error: "Dados inválidos" }
 
@@ -101,6 +104,7 @@ export async function criarLancamento(formData: FormData) {
       pdfUrl:       parsed.data.pdfUrl ?? null,
       categoriaId:  parsed.data.categoriaId ?? null,
       contaId:      parsed.data.contaId ?? null,
+      nota:         parsed.data.nota ?? null,
       userId,
       origem:       "MANUAL",
       fingerprint:  computeFingerprint(
@@ -114,4 +118,35 @@ export async function criarLancamento(formData: FormData) {
   })
   revalidatePath("/lancamentos")
   revalidatePath("/dashboard")
+}
+
+export async function editarLancamentosEmMassa(
+  input: EdicaoMassaInput,
+): Promise<{ ok: true; count: number } | { error: string }> {
+  const userId = await getUserId()
+  const parsed = edicaoMassaSchema.safeParse(input)
+  if (!parsed.success) return { error: "Dados inválidos" }
+
+  const { ids, ...campos } = parsed.data
+  const data = montarUpdateMassa(campos)
+  if (!data) return { error: "Nada para alterar" }
+
+  if (data.categoriaId) {
+    const cat = await db.categoria.findFirst({ where: { id: data.categoriaId, userId }, select: { id: true } })
+    if (!cat) return { error: "Categoria inválida" }
+  }
+  if (data.contaId) {
+    const conta = await db.conta.findFirst({ where: { id: data.contaId, userId }, select: { id: true } })
+    if (!conta) return { error: "Conta inválida" }
+  }
+
+  const { count } = await db.lancamento.updateMany({
+    where: { id: { in: ids }, userId },
+    data,
+  })
+
+  for (const path of ["/lancamentos", "/dashboard", "/contas", "/relatorios", "/orcamento"]) {
+    revalidatePath(path)
+  }
+  return { ok: true, count }
 }
