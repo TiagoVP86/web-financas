@@ -49,7 +49,7 @@ export default async function ContaDetalhePage({
 
   const windowStart = startOfMonth(subMonths(new Date(), 11))
 
-  const [serie, kpis12m, saldoAgg, lancamentos] = await Promise.all([
+  const [serie, kpis12m, saldoAgg, lancamentos, categorias, contas] = await Promise.all([
     computeSaldoHistorico(userId, { contaId: id }),
     db.lancamento.groupBy({
       by: ["tipo"],
@@ -68,6 +68,8 @@ export default async function ContaDetalhePage({
       take: PAGE_SIZE,
       skip: (page - 1) * PAGE_SIZE,
     }),
+    db.categoria.findMany({ where: { userId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    db.conta.findMany({ where: { userId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
   ])
 
   const entradas12m = Number(kpis12m.find((r) => r.tipo === "RECEITA")?._sum.valor ?? 0)
@@ -145,7 +147,7 @@ export default async function ContaDetalhePage({
         <h2 className="text-sm font-semibold text-muted-foreground">
           Extrato {total > 0 && <span className="font-normal">· {total} lançamento{total !== 1 ? "s" : ""}</span>}
         </h2>
-        <LancamentosTable lancamentos={rows} />
+        <LancamentosTable lancamentos={rows} categorias={categorias} contas={contas} />
         <Pagination page={page} totalPages={totalPages} baseHref={`/contas/${id}`} />
       </div>
     </div>

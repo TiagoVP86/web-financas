@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
 import { StatusBadge } from "./status-badge"
 import { LancamentoCard } from "./lancamento-card"
 import { Button } from "@/components/ui/button"
@@ -21,6 +22,8 @@ import { marcarComoPago, deletarLancamento } from "@/actions/lancamentos"
 import Link from "next/link"
 import { CategoryIcon } from "@/components/ui/category-icon"
 import { formatDataCalendario } from "@/lib/datas"
+import { BarraSelecao } from "./barra-selecao"
+import { EdicaoMassaDialog } from "./edicao-massa-dialog"
 
 type Status = "PENDENTE" | "PAGO" | "VENCIDO" | "REALIZADO"
 type Tipo = "RECEITA" | "DESPESA"
@@ -34,15 +37,54 @@ export interface LancamentoRow {
   status: Status
   codigoBarras: string | null
   chavePix: string | null
+  nota: string | null
   categoria: { nome: string; cor: string; icone?: string | null } | null
   conta: { id: string; nome: string } | null
 }
 
+type Opcao = { id: string; nome: string }
+
 interface LancamentosTableProps {
   lancamentos: LancamentoRow[]
+  categorias: Opcao[]
+  contas: Opcao[]
 }
 
-export function LancamentosTable({ lancamentos }: LancamentosTableProps) {
+export function LancamentosTable({ lancamentos, categorias, contas }: LancamentosTableProps) {
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
+  const [editando, setEditando] = useState(false)
+  const todosRef = useRef<HTMLInputElement>(null)
+
+  // Lista mudou (filtro, mês, página): seleção antiga não vale mais.
+  // Reset durante o render (padrão React p/ estado derivado de props).
+  const chaveLista = lancamentos.map((l) => l.id).join(",")
+  const [chaveAnterior, setChaveAnterior] = useState(chaveLista)
+  if (chaveLista !== chaveAnterior) {
+    setChaveAnterior(chaveLista)
+    setSelecionados(new Set())
+  }
+
+  const total = lancamentos.length
+  const qtd = selecionados.size
+  const todos = total > 0 && qtd === total
+
+  useEffect(() => {
+    if (todosRef.current) todosRef.current.indeterminate = qtd > 0 && qtd < total
+  }, [qtd, total])
+
+  const alternar = (id: string) =>
+    setSelecionados((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const alternarTodos = () =>
+    setSelecionados(todos ? new Set() : new Set(lancamentos.map((l) => l.id)))
+
+  const limpar = () => setSelecionados(new Set())
+
   const fmt = (v: unknown) =>
     Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
@@ -67,7 +109,12 @@ export function LancamentosTable({ lancamentos }: LancamentosTableProps) {
       {/* Mobile: card list */}
       <div className="md:hidden space-y-2">
         {lancamentos.map((l) => (
-          <LancamentoCard key={l.id} lancamento={l} />
+          <LancamentoCard
+            key={l.id}
+            lancamento={l}
+            selecionado={selecionados.has(l.id)}
+            onToggle={() => alternar(l.id)}
+          />
         ))}
       </div>
 
@@ -76,6 +123,16 @@ export function LancamentosTable({ lancamentos }: LancamentosTableProps) {
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40">
             <tr className="text-xs uppercase tracking-wide text-muted-foreground">
+              <th className="w-10 py-3 pl-4">
+                <input
+                  ref={todosRef}
+                  type="checkbox"
+                  checked={todos}
+                  onChange={alternarTodos}
+                  aria-label="Selecionar todos"
+                  className="h-4 w-4 accent-primary"
+                />
+              </th>
               <th className="px-4 py-3 text-left font-medium">Descrição</th>
               <th className="px-4 py-3 text-left font-medium">Categoria</th>
               <th className="px-4 py-3 text-left font-medium">Data</th>
@@ -86,7 +143,22 @@ export function LancamentosTable({ lancamentos }: LancamentosTableProps) {
           </thead>
           <tbody>
             {lancamentos.map((l) => (
-              <tr key={l.id} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30">
+              <tr
+                key={l.id}
+                className={cn(
+                  "border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30",
+                  selecionados.has(l.id) && "bg-muted/50"
+                )}
+              >
+                <td className="py-3 pl-4">
+                  <input
+                    type="checkbox"
+                    checked={selecionados.has(l.id)}
+                    onChange={() => alternar(l.id)}
+                    aria-label={`Selecionar ${l.descricao}`}
+                    className="h-4 w-4 accent-primary"
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <span
@@ -102,7 +174,14 @@ export function LancamentosTable({ lancamentos }: LancamentosTableProps) {
                       )}
                     </span>
                     <div className="min-w-0">
-                      <span className="font-medium">{l.descricao}</span>
+                      <div className="flex min-w-0 max-w-md items-baseline gap-1.5">
+                        <span className="shrink-0 font-medium">{l.descricao}</span>
+                        {l.nota && (
+                          <span className="truncate italic text-muted-foreground" title={l.nota}>
+                            · {l.nota}
+                          </span>
+                        )}
+                      </div>
                       {l.conta && (
                         <p className="text-xs text-muted-foreground">{l.conta.nome}</p>
                       )}
@@ -215,6 +294,16 @@ export function LancamentosTable({ lancamentos }: LancamentosTableProps) {
           </tbody>
         </table>
       </div>
+
+      <BarraSelecao count={qtd} onEditar={() => setEditando(true)} onLimpar={limpar} />
+      <EdicaoMassaDialog
+        open={editando}
+        onOpenChange={setEditando}
+        ids={[...selecionados]}
+        categorias={categorias}
+        contas={contas}
+        onSucesso={limpar}
+      />
     </>
   )
 }

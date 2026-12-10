@@ -155,7 +155,11 @@ export default async function LancamentosPage({
         <BuscaInput defaultValue={sp.busca} />
       </AutoSubmitForm>
 
-      <LancamentosTable lancamentos={lancamentos.map((l) => ({ ...l, valor: Number(l.valor) }))} />
+      <LancamentosTable
+        lancamentos={lancamentos.map((l) => ({ ...l, valor: Number(l.valor) }))}
+        categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+        contas={contas}
+      />
     </div>
   )
 }

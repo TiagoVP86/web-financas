@@ -24,9 +24,11 @@ import { formatDataCalendario } from "@/lib/datas"
 
 interface LancamentoCardProps {
   lancamento: LancamentoRow
+  selecionado: boolean
+  onToggle: () => void
 }
 
-export function LancamentoCard({ lancamento: l }: LancamentoCardProps) {
+export function LancamentoCard({ lancamento: l, selecionado, onToggle }: LancamentoCardProps) {
   const fmt = (v: unknown) =>
     Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
@@ -37,9 +39,21 @@ export function LancamentoCard({ lancamento: l }: LancamentoCardProps) {
   }
 
   return (
-    <div className="space-y-3 rounded-xl bg-card p-3 ring-1 ring-foreground/10">
+    <div
+      className={cn(
+        "space-y-3 rounded-xl bg-card p-3 ring-1",
+        selecionado ? "ring-2 ring-primary" : "ring-foreground/10"
+      )}
+    >
       {/* Descrição + tipo */}
       <div className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={selecionado}
+          onChange={onToggle}
+          aria-label={`Selecionar ${l.descricao}`}
+          className="mt-2.5 h-4 w-4 shrink-0 accent-primary"
+        />
         <span
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
@@ -54,6 +68,9 @@ export function LancamentoCard({ lancamento: l }: LancamentoCardProps) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-snug">{l.descricao}</p>
+          {l.nota && (
+            <p className="line-clamp-2 text-xs italic text-muted-foreground">{l.nota}</p>
+          )}
           <p className="text-xs text-muted-foreground">
             {formatDataCalendario(l.data, "dd/MM/yyyy")}
           </p>
