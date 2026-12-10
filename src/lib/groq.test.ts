@@ -13,6 +13,21 @@ describe("isRetryableModelError", () => {
   })
 })
 
+describe("limitesGeracao", () => {
+  it("gpt-oss: raciocínio baixo e teto alto (senão o raciocínio consome o limite padrão e o JSON vem vazio)", async () => {
+    const { limitesGeracao } = await import("./groq")
+    const p = limitesGeracao("openai/gpt-oss-120b")
+    expect(p.reasoning_effort).toBe("low")
+    expect(p.max_completion_tokens).toBeGreaterThanOrEqual(16384)
+  })
+  it("outros modelos: só teto alto, sem reasoning_effort", async () => {
+    const { limitesGeracao } = await import("./groq")
+    const p = limitesGeracao("qwen/qwen3.8-27b")
+    expect(p).not.toHaveProperty("reasoning_effort")
+    expect(p.max_completion_tokens).toBeGreaterThanOrEqual(16384)
+  })
+})
+
 describe("cadeias de modelos", () => {
   afterEach(() => vi.unstubAllEnvs())
   it("padrão tem primário e reserva", () => {

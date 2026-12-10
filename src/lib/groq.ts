@@ -50,6 +50,20 @@ export function isRetryableModelError(err: unknown): boolean {
   return status === 404 || status === 400 || status === 429 || status >= 500
 }
 
+/**
+ * gpt-oss raciocina antes de responder e o limite padrão de saída da Groq é
+ * baixo (~3k tokens): em faturas com dezenas de linhas o raciocínio consumia
+ * tudo, o conteúdo saía vazio e o modo JSON devolvia 400 json_validate_failed.
+ */
+export function limitesGeracao(model: string): {
+  max_completion_tokens: number
+  reasoning_effort?: "low"
+} {
+  return model.startsWith("openai/gpt-oss")
+    ? { max_completion_tokens: 16384, reasoning_effort: "low" }
+    : { max_completion_tokens: 16384 }
+}
+
 type CompletionParams = Omit<
   Parameters<Groq["chat"]["completions"]["create"]>[0],
   "model" | "stream"
@@ -61,6 +75,7 @@ async function complete(models: string[], params: CompletionParams): Promise<str
     try {
       const completion = await getGroq().chat.completions.create({
         ...params,
+        ...limitesGeracao(model),
         model,
         stream: false,
         response_format: { type: "json_object" },
