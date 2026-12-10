@@ -68,6 +68,7 @@ model Lancamento {
   fitid           String?
   origem          Origem        @default(MANUAL)
   fingerprint     String?
+  nota            String?
 
   @@unique([userId, fitid])
   @@index([userId, fingerprint])
