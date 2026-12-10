@@ -122,6 +122,8 @@ export function EdicaoMassaDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
+        // Não fechar (Esc/backdrop) enquanto aplica: erro do servidor precisa do diálogo aberto.
+        if (!o && pending) return
         if (!o) resetar()
         onOpenChange(o)
       }}

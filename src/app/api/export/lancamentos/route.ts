@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import { NextRequest, NextResponse } from "next/server"
 import { format } from "date-fns"
 import { filtroBusca } from "@/lib/edicao-massa"
+import { csvCelula } from "@/lib/csv"
 import { ptBR } from "date-fns/locale"
 
 const statusLabel: Record<string, string> = {
@@ -49,13 +50,13 @@ export async function GET(req: NextRequest) {
   const header = ["Data", "Descrição", "Nota", "Tipo", "Valor", "Status", "Categoria", "Conta"]
   const rows = lancamentos.map((l) => [
     format(new Date(l.data), "dd/MM/yyyy", { locale: ptBR }),
-    `"${l.descricao.replace(/"/g, '""')}"`,
-    l.nota ? `"${l.nota.replace(/"/g, '""')}"` : "",
+    csvCelula(l.descricao),
+    csvCelula(l.nota),
     l.tipo === "RECEITA" ? "Receita" : "Despesa",
     Number(l.valor).toFixed(2).replace(".", ","),
     statusLabel[l.status] ?? l.status,
-    l.categoria?.nome ?? "",
-    l.conta?.nome ?? "",
+    csvCelula(l.categoria?.nome),
+    csvCelula(l.conta?.nome),
   ])
 
   const csv = [header, ...rows].map((r) => r.join(";")).join("\r\n")
