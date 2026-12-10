@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 import { AutoSubmitForm } from "@/components/ui/auto-submit-form"
 import { ChevronDown, ListFilter } from "lucide-react"
 import { BuscaInput } from "@/components/lancamentos/busca-input"
+import { filtroBusca } from "@/lib/edicao-massa"
 
 export default async function LancamentosPage({
   searchParams,
@@ -33,7 +34,7 @@ export default async function LancamentosPage({
   if (sp.status && sp.status !== "todos") where.status = sp.status
   if (sp.categoriaId) where.categoriaId = sp.categoriaId
   if (sp.contaId) where.contaId = sp.contaId
-  if (sp.busca?.trim()) where.descricao = { contains: sp.busca.trim(), mode: "insensitive" }
+  Object.assign(where, filtroBusca(sp.busca))
 
   const [lancamentos, categorias, contas] = await Promise.all([
     db.lancamento.findMany({

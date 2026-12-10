@@ -17,8 +17,8 @@ export function BuscaInput({ defaultValue = "" }: Props) {
         name="busca"
         type="search"
         defaultValue={defaultValue}
-        placeholder="Buscar descrição…"
-        className="h-9 w-48 rounded-lg border border-input bg-background pl-8 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
+        placeholder="Buscar descrição ou nota…"
+        className="h-9 w-56 rounded-lg border border-input bg-background pl-8 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
       />
     </div>
   )

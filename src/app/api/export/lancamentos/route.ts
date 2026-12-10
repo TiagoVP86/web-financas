@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { NextRequest, NextResponse } from "next/server"
 import { format } from "date-fns"
+import { filtroBusca } from "@/lib/edicao-massa"
 import { ptBR } from "date-fns/locale"
 
 const statusLabel: Record<string, string> = {
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
   if (status && status !== "todos") where.status = status
   if (categoriaId) where.categoriaId = categoriaId
   if (contaId) where.contaId = contaId
-  if (busca?.trim()) where.descricao = { contains: busca.trim(), mode: "insensitive" }
+  Object.assign(where, filtroBusca(busca))
 
   const lancamentos = await db.lancamento.findMany({
     where,
@@ -45,10 +46,11 @@ export async function GET(req: NextRequest) {
     orderBy: { data: "desc" },
   })
 
-  const header = ["Data", "Descrição", "Tipo", "Valor", "Status", "Categoria", "Conta"]
+  const header = ["Data", "Descrição", "Nota", "Tipo", "Valor", "Status", "Categoria", "Conta"]
   const rows = lancamentos.map((l) => [
     format(new Date(l.data), "dd/MM/yyyy", { locale: ptBR }),
     `"${l.descricao.replace(/"/g, '""')}"`,
+    l.nota ? `"${l.nota.replace(/"/g, '""')}"` : "",
     l.tipo === "RECEITA" ? "Receita" : "Despesa",
     Number(l.valor).toFixed(2).replace(".", ","),
     statusLabel[l.status] ?? l.status,
